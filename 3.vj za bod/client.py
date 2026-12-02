@@ -7,8 +7,8 @@ from aiohttp import ClientSession
 
 BASE_URL='https://fipubot.unipu.hr/rs3/'
 EMAIL="mbarisa@unipu.hr"
-PASS="DHJGDS"
-JWT='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJtYmFyaXNhQHVuaXB1LmhyIiwiaXNzIjoicnMta2FtZXJlIiwiYXVkIjoia2FtZXJlLWFwaSIsImlhdCI6MTc5NjIxNTIyMSwiZXhwIjoxNzk2MjE4ODIxfQ.nHnlY4h1Se0ErwjXy-a9DpLcjiaW9OcS5GsXPWciXGg'
+PASS=".env"
+JWT='login()'
 
 
 async def get_health():
