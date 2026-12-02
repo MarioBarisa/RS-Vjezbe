@@ -5,9 +5,10 @@ from getpass import getpass
 
 from aiohttp import ClientSession
 
-BASE_URL='http://10.111.1.161:8000/'
+BASE_URL='https://fipubot.unipu.hr/rs3/'
 EMAIL="mbarisa@unipu.hr"
-PASS=""
+PASS="DHJGDS"
+JWT='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJtYmFyaXNhQHVuaXB1LmhyIiwiaXNzIjoicnMta2FtZXJlIiwiYXVkIjoia2FtZXJlLWFwaSIsImlhdCI6MTc5NjIxNTIyMSwiZXhwIjoxNzk2MjE4ODIxfQ.nHnlY4h1Se0ErwjXy-a9DpLcjiaW9OcS5GsXPWciXGg'
 
 
 async def get_health():
@@ -110,11 +111,109 @@ async def main():
 
 #Zadatak 2
 
-async def zadatak2():
-   # async with aiohttp.ClientSession() as session:
-    pass
+async def zadatak2retry(url, session, paramsCam, timeout=1, statistika=None):
+    cekanje = 0
+    for pokusaj in range(1, 4):
+        if pokusaj > 1:
+            print(f"Prije pokušaja {pokusaj}: čekanje {cekanje} s")
+            await asyncio.sleep(cekanje)
 
+        print(f"Pokušaj {pokusaj}")
+        params = {**paramsCam, "pokusaj": pokusaj}
+        try:
+            async with session.get(
+                url,
+                params=params,
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as response:
+                print(f"pokusaj={pokusaj}: HTTP {response.status}")
+                if pokusaj == 1 and statistika is not None:
+                    statistika["prvi_status"] = response.status
+                    statistika["retry_after"] = response.headers.get("Retry-After")
+                if response.status == 429:
+                    if pokusaj < 3:
+                        cekanje = float(response.headers["Retry-After"])
+                    continue
+                if response.status == 503:
+                    cekanje = 0.5 * 2 ** (pokusaj - 1)
+                    continue
+                response.raise_for_status()
+                return await response.json()
+        except asyncio.TimeoutError:
+            print(f"pokusaj={pokusaj}: isteklo vrijeme čekanja")
+            cekanje = 0.5 * 2 ** (pokusaj - 1)
+    raise RuntimeError("Dohvat nije uspio nakon tri pokušaja.")
+
+async def zadatak2():
+    id_cam = "RO-02"
+    url = f"{BASE_URL}kamere/{id_cam}/ocitanje"
+    async with aiohttp.ClientSession(
+        headers={"Authorization": f"Bearer {JWT}"},
+        connector=aiohttp.TCPConnector(limit=160),
+        timeout=aiohttp.ClientTimeout(total=10),
+    ) as session:
+        print("Zadatak 3: RO-02, poteskoce, timeout 1 s")
+        try:
+            ocitanje = await zadatak2retry(
+                url,
+                session,
+                {"interval": "jutro", "scenarij": "poteskoce"},
+            )
+            print(ocitanje)
+        except RuntimeError as error:
+            print(error)
+
+        print("\nZadatak 4: 160 konkurentnih zahtjeva, normalno")
+
+        async def dohvati_status():
+            async with session.get(
+                url,
+                params={"interval": "jutro", "scenarij": "normalno", "pokusaj": 1},
+            ) as response:
+                return response.status, response.headers.get("Retry-After")
+
+        rezultati = await asyncio.gather(
+            *(dohvati_status() for _ in range(160))
+        )
+        print("HTTP 200:", sum(status == 200 for status, _ in rezultati))
+        print("HTTP 429:", sum(status == 429 for status, _ in rezultati))
+        print("Ostali statusi:", sorted({status for status, _ in rezultati if status not in (200, 429)}))
+        retry_after = {zaglavlje for status, zaglavlje in rezultati if status == 429}
+        print("Retry-After za HTTP 429:", retry_after)
+
+
+
+# zadatak 2 podzadatak 5.
+async def zadatak5():
+    url = f"{BASE_URL}kamere/RO-02/ocitanje"
+    async with aiohttp.ClientSession(
+        headers={"Authorization": f"Bearer {JWT}"},
+        connector=aiohttp.TCPConnector(limit=160),
+    ) as session:
+        async def dohvati():
+            statistika = {"prvi_status": None, "uspjeh": False}
+            try:
+                await zadatak2retry(
+                    url,
+                    session,
+                    {"interval": "jutro", "scenarij": "normalno"},
+                    timeout=10,
+                    statistika=statistika,
+                )
+                statistika["uspjeh"] = True
+            except RuntimeError as error:
+                print(error)
+            return statistika
+
+        rezultati = await asyncio.gather(*(dohvati() for _ in range(160)))
+        print("\nZadatak 5 — rezultati:")
+        print("Prvi pokušaj HTTP 200:", sum(r["prvi_status"] == 200 for r in rezultati))
+        print("Prvi pokušaj HTTP 429:", sum(r["prvi_status"] == 429 for r in rezultati))
+        print("Retry-After:", {r["retry_after"] for r in rezultati if r["prvi_status"] == 429})
+        print("Odbijeni zahtjevi koji su naknadno uspjeli:", sum(
+            r["prvi_status"] == 429 and r["uspjeh"] for r in rezultati
+        ))
 
 
 if __name__ == '__main__':
-    asyncio.run(main())
+    asyncio.run(zadatak5())
