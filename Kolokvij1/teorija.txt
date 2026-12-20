@@ -1,0 +1,54 @@
+Zadatak A1 (2 boda)
+Objasnite razliku između konkurentnog (engl. concurrency) i paralelnog (engl. parallelism) izvršavanja
+zadataka.
+ODGOVOR:
+Konkurentnost-> više zadataka napreduje "istovremeno" preplitanjem na isto (može i na jednom CPU); rješava se struktura i međusobna koordinacija.
+Paralelizam-> više zadataka se izvršava u istom trenutku na više jezgri/procesora; zahtjeva hardverski support.
+Navedite barem dva primjera CPU-bound i dva primjera I/O-bound zadataka.
+ODGOVOR: zračun prostih brojeva / faktori velikog broja, kompresija ili enkripcija velikog fajla, obrada slike. čitanje velikog fajla s diska, HTTP zahtjev prema bazi/web servisu, čekanje na korisnički unos.
+
+
+Zadatak A2 (2 boda)
+Objasnite koju ulogu u Pythonu ima GIL (engl. Global Interpreter Lock)?
+ODGOVOR: GIL je implementacijsko ograničenje unutar CPython compilera koje slući kao ključ koji dozvoljava samo jednom thredu da u dnome trenutku izvršava Python bytecode u
+Što su virtualna okruženja u Pythonu? Navedite barem dvije prednosti koje pružaju i barem tri primjera poznatih modula/alata za izradu virtualnih okruženja.
+ODGOVOR: Virtualna okruženja u pythonu su okruženja putem kojih se odavaja svaki projekt jedan od durgoga kako bi se smanjila mogucnost stavranja problema pilikom instalacija novih dependecija ili različitih importa istih te se na taj način izloriaju.
+
+
+Zadatak A3 (3 boda)
+
+Objasnite što rade sljedeći HTTP zahtjevi. Za svaki zahtjev navedite je li idempotentan te obrazložite što će se dogoditi ako se isti zahtjev pošalje dvaput zaredom (kakvo će biti stanje resursa na poslužitelju)?
+
+GET /rezervacije?grad=Rovinj&status=potvrdena&sort=cijena&order=asc&limit=5 -> Dohvaca rezervaciju sa danim atributima ( grad, status, sortitrnje odgovora i limit na broj odgovora ), zahtjev je idenpotenta jer je stanje na bazi uvijek isto bez obzira na to koliko puta se ovaj pozvi ponovi. 2 zahtjeva samo dvaput vrate rezultat
+
+PUT /rezervacije/37 s tijelom {"soba": "A2", "broj_nocenja": 3} -> Na bazi se zamjenjuje reda sa danim atributima, zahtjev nije idenpotentan jer svako slanje mjenja stanje na bazi, za dva poslana zahtjeva na bazi ce doci do 2 promjene spremljenih podfak ( cijeli red )
+
+PATCH /rezervacije/37 s tijelom {"dodaj_nocenja": 2}. Zahtjev povećava postojeći broj noćenja za
+zadani iznos. Zahtjev nije idepotentan jer svaki put kada pošaljem povecevamo broja za 2.
+
+POST /rezervacije s tijelom {"soba": "A2", "broj_nocenja": 3}. Svaki uspješan zahtjev stvara
+novu rezervaciju.  Zahtjev nije ideponetenat jer svaki put kada pošaljemo zahtjev stanje na bazi se minja na način da se isnerta novi red
+
+Koji su osnovni elementi HTTP zahtjeva, a koji HTTP odgovora? Navedite sve.
+
+ODGOVOR: Osnovni elementi HTTP zahtjeva su:
+
+
+Zadatak A4 (2 boda) rj
+
+Objasnite što je petlja događaja, odnosno event loop u asinkronom Python programu (kako funkcionira u grubo, navedite barem 2 ograničenja).
+ODGOVOR: Event loop omogućuje da se više korutina izvršava konkurentno, bez blokiranja glavnog toka programa.
+Objasnite na konkretnom primjeru asyncio event loopa.
+ODGOVOR: Stvaramo dvije korutine add(a,b) one se daju event loupu uz funckiju create_task. Na kraju se izvrše putem dvije opcije, kraj main korutine ih poreče jer se sve korutine u event looopu moraju izvršiti pirje kraja porgrama, ili ih mi manulano pozivamo na izvršavanje koristeci await keyword.
+
+Zadatak A5 (3 boda) Objasnite sljedeće pojmove.
+
+
+Linear backoff: Strategija ponovnog pokušaja kod privremenih grešaka (npr. HTTP 429/503): nakon neuspjelog pokušaja čeka se base * pokušaj (1s, 2s, 3s…), umjesto fiksnog intervala. Koristi se da klijent ne optereciju preopterećeni poslužitelj i da se ne stvori "retry storm".
+
+Ograničavanje konkurentnosti: Sprječava da istovremeno leti previše zahtjeva, jer previše paralelnih I/O operacija troši memoriju i ruši propusnost.
+
+Klijentska strana: implementira se u klijentu (skripta) da ne preplavi tuđi servis; asyncio.Semaphore(N) oko svakog await poziva ili gather u batch-evima
+Poslužiteljska strana: implementira se u aplikaciji/proxyju štiti vlastite resurse od preopterećenja i osigurava fer raspodjelu.
+
+asyncio Taskovi je korutina zakazana da se izvršava konkurentno u event loopu, odmah, bez čekanja da je netko await-a.

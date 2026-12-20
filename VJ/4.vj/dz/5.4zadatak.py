@@ -25,6 +25,8 @@ async def main(ogr):
         print("Njaviše zahtjeva", stanje["max"])
 
 
+
+
 if __name__ == '__main__':
     asyncio.run(main(3))
     asyncio.run(main(4))
